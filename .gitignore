@@ -1,0 +1,13 @@
+﻿node_modules/
+.env
+.env.*
+!.env.example
+uploads/
+dist/
+build/
+coverage/
+.vscode/
+client/dist/
+server/dist/
+*.log
+.DS_Store

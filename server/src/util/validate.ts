@@ -1,11 +1,17 @@
 import { z } from "zod";
 import { validationError } from "./errors.js";
 
+const usernamePattern = /^[a-z0-9_]+$/;
+
 export const usernameSchema = z
   .string()
+  .trim()
   .min(3)
   .max(24)
-  .regex(/^[a-z0-9_]+$/, "Username may contain only lowercase letters, numbers, and underscores");
+  .transform((v) => v.toLowerCase())
+  .refine((v) => usernamePattern.test(v), {
+    message: "Username may contain only lowercase letters, numbers, and underscores",
+  });
 
 export const displayNameSchema = z.string().trim().min(1).max(40);
 
@@ -18,7 +24,7 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  username: z.string().min(1).max(24),
+  username: usernameSchema,
   password: z.string().min(1).max(200),
 });
 

@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: kongosa
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-kongosa_dev}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: kongosa
     ports:
       - "5432:5432"

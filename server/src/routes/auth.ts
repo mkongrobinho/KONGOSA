@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import type { Db } from "../db/pool.js";
 import { hashPassword, verifyPassword } from "../auth/password.js";
 import { signAuthToken } from "../auth/jwt.js";
@@ -24,10 +25,28 @@ function toUser(row: Pick<UserRow, "id" | "username" | "display_name">) {
 export function createAuthRouter(db: Db, config: Config) {
   const router = Router();
 
-  router.post("/register", async (req, res, next) => {
+  const registerLimit = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
+    message: { error: { code: "rate_limited", message: "Too many registration attempts. Try again later." } },
+  });
+
+  const loginLimit = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
+    message: { error: { code: "rate_limited", message: "Too many login attempts. Try again later." } },
+  });
+
+  router.post("/register", registerLimit, async (req, res, next) => {
     try {
       const body = parseBody(registerSchema, req.body);
-      const username = body.username.toLowerCase();
+      const username = body.username;
       const displayName = body.displayName.trim();
       const passwordHash = await hashPassword(body.password);
 
@@ -53,10 +72,10 @@ export function createAuthRouter(db: Db, config: Config) {
     }
   });
 
-  router.post("/login", async (req, res, next) => {
+  router.post("/login", loginLimit, async (req, res, next) => {
     try {
       const body = parseBody(loginSchema, req.body);
-      const username = body.username.toLowerCase();
+      const username = body.username;
       const result = await db.query<UserRow>(
         `SELECT id, username, display_name, password_hash
          FROM users WHERE username = $1`,

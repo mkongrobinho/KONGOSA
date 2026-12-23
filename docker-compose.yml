@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kongosa
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-kongosa_dev}
+      POSTGRES_DB: kongosa
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kongosa -d kongosa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Phase 1: DB is the only required service for local dev.
+  # Production services (server, caddy, coturn) are defined for deployment (Phase 1/7).
+  server:
+    build: ./server
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://kongosa:${DB_PASSWORD}@db:5432/kongosa
+      PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    profiles: ["prod"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddydata:/data
+    depends_on:
+      - server
+    profiles: ["prod"]
+
+volumes:
+  dbdata: {}
+  caddydata: {}

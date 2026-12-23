@@ -1,5 +1,6 @@
 ﻿---
 description: Phase 1 Foundations - plan then build repo, db, auth, and basic client
+agent: plan
 ---
 
 Follow `context/AGENTS.md` rules. Work on Phase 1 only. Do not start later phases.
@@ -9,6 +10,8 @@ Read and use:
 - @context/AGENTS.md
 - @context/ARCHITECTURE.md
 - @context/DATABASE.md
+- @context/FRONTEND.md
+- @context/SECURITY.md
 - @context/API.md (auth)
 - @context/BACKEND.md
 - @context/DEPLOYMENT.md
